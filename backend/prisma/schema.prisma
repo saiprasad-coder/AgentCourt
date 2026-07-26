@@ -1,0 +1,99 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String      @id @default(uuid())
+  email        String      @unique
+  passwordHash String
+  role         String      @default("USER") // USER, ARBITER, ADMIN
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  agents       Agent[]     @relation("UserAgents")
+  disputes     Dispute[]   @relation("UserDisputes")
+  notifications Notification[]
+  auditLogs    AuditLog[]
+}
+
+model Agent {
+  id              String             @id @default(uuid())
+  name            String
+  type            String             // e.g., "Trading", "Moderator", "CustomerSupport"
+  ownerId         String
+  owner           User               @relation("UserAgents", fields: [ownerId], references: [id])
+  walletAddress   String             // Blockchain wallet of the agent
+  capabilities    String             // Comma-separated or JSON list of declared capabilities
+  policies        String             // Comma-separated or JSON list of declared policies
+  description     String
+  version         String             @default("1.0.0")
+  erc8004Identity String             // ERC-8004 Decentralized Identity URI/Address
+  trustScore      Int                @default(100)
+  driftScore      Int                @default(0)
+  status          String             @default("ACTIVE") // ACTIVE, UNDER_DISPUTE, SUSPENDED
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  logs            ExecutionLog[]
+  disputes        Dispute[]
+  trustHistory    TrustScoreHistory[]
+}
+
+model ExecutionLog {
+  id         String   @id @default(uuid())
+  agentId    String
+  agent      Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  logData    String   // The text raw log or json dump of logs
+  ipfsHash   String   // The IPFS hash representing the storage path
+  timestamp  DateTime @default(now())
+  createdAt  DateTime @default(now())
+}
+
+model Dispute {
+  id               String   @id @default(uuid())
+  agentId          String
+  agent            Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  raisedById       String
+  raisedBy         User     @relation("UserDisputes", fields: [raisedById], references: [id])
+  reason           String
+  evidence         String   // IPFS hash or document text
+  depositStake     String   // e.g. "0.05 ETH" in string format
+  status           String   @default("OPEN") // OPEN, APPEALED, RESOLVED_APPROVED, RESOLVED_REJECTED
+  response         String?  // Response from the owner
+  arbitrationNotes String?  // Notes from the arbiter/admin
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model TrustScoreHistory {
+  id           String   @id @default(uuid())
+  agentId      String
+  agent        Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  score        Int
+  changeReason String
+  txHash       String?  // Blockchain transaction hash for transparency
+  timestamp    DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String   // DRIFT, DISPUTE, TRUST, WALLET
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  details   String
+  timestamp DateTime @default(now())
+}
