@@ -242,68 +242,6 @@ not yet been statistically validated.
 
 ---
 
-## 🛠️ Technology Stack
-
-| Category | Technologies |
-|----------|--------------|
-| Frontend | Next.js, React, TypeScript |
-| UI and Animation | Framer Motion, Lucide React |
-| Backend | Node.js, Express.js |
-| Database | SQLite |
-| ORM | Prisma |
-| Artificial Intelligence | Claude API, Rule-Based Engine |
-| Authentication | JWT, bcrypt |
-| Blockchain | Ethereum, Ethers.js, Hardhat |
-| File Handling | Multer |
-| Storage | Local Storage, Mock IPFS |
-| Version Control | Git, GitHub |
-
----
-
-## 📂 Project Structure
-
-```text
-AgentCourt/
-│
-├── frontend/
-│   ├── app/
-│   │   ├── login/
-│   │   ├── signup/
-│   │   └── page.tsx
-│   ├── lib/
-│   ├── next.config.ts
-│   └── package.json
-│
-├── backend/
-│   ├── config/
-│   ├── controllers/
-│   │   ├── authController.ts
-│   │   ├── agentController.ts
-│   │   ├── logController.ts
-│   │   └── disputeController.ts
-│   │
-│   ├── middleware/
-│   ├── prisma/
-│   │   └── schema.prisma
-│   │
-│   ├── routes/
-│   ├── services/
-│   │   ├── aiService.ts
-│   │   ├── ipfsService.ts
-│   │   └── web3Service.ts
-│   │
-│   ├── utils/
-│   ├── server.ts
-│   ├── tsconfig.json
-│   └── package.json
-│
-└── README.md
-```
-
-*Simplified project structure highlighting the main modules.*
-
----
-
 ## ⚙️ Installation
 
 ### Prerequisites
@@ -496,27 +434,7 @@ Use synthetic or sanitized execution logs for demonstrations.
 
 ---
 
-## 🗺️ Future Roadmap
 
-- [x] AI agent registration
-- [x] JWT authentication
-- [x] Execution log management
-- [x] Rule-based behavioral drift detection
-- [x] Dynamic trust scoring
-- [x] Dispute management API
-- [x] Trust history tracking
-- [x] Audit log management
-- [ ] Real-time execution log streaming
-- [ ] Machine learning-based anomaly detection
-- [ ] Production IPFS integration
-- [ ] Verified on-chain dispute tracking
-- [ ] ERC-8004 identity verification
-- [ ] Explainable AI integration
-- [ ] Docker-based deployment
-- [ ] Automated testing and CI/CD
-- [ ] Cloud deployment
-
----
 
 ## 🤝 Contributing
 
