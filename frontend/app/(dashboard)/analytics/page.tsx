@@ -13,8 +13,8 @@ export default function AnalyticsPage() {
     const fetchGlobalStats = async () => {
       try {
         const [agentsRes, disputesRes] = await Promise.all([
-          fetch("http://127.0.0.1:5000/api/agents", { headers: { Authorization: `Bearer ${token}` } }),
-          fetch("http://127.0.0.1:5000/api/disputes", { headers: { Authorization: `Bearer ${token}` } })
+          fetch("/api/agents", { headers: { Authorization: `Bearer ${token}` } }),
+          fetch("/api/disputes", { headers: { Authorization: `Bearer ${token}` } })
         ]);
         
         if (agentsRes.ok && disputesRes.ok) {
@@ -28,7 +28,7 @@ export default function AnalyticsPage() {
             totalAgents: agents.length,
             avgTrust: agents.length > 0 ? Math.round(agents.reduce((acc: number, a: any) => acc + a.trustScore, 0) / agents.length) : 100,
             totalDisputes: disputes.length,
-            criticalDrifts: agents.filter((a: any) => a.driftScore > 75).length,
+            criticalDrifts: agents.filter((a: any) => a.driftScore >= 75).length,
           });
         }
       } catch (err) {
@@ -39,13 +39,13 @@ export default function AnalyticsPage() {
     if (token) fetchGlobalStats();
   }, [token]);
 
-  // Mock data for system-wide charts over the last 6 months
+  // Current database snapshot
   const systemTrustData = {
-    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+    labels: ['Current'],
     datasets: [
       {
         label: 'Global Trust Index',
-        data: [85, 87, 86, 89, 92, stats.avgTrust],
+        data: [stats.avgTrust],
         borderColor: '#10B981',
         backgroundColor: 'rgba(16, 185, 129, 0.1)',
         borderWidth: 2,
@@ -56,11 +56,11 @@ export default function AnalyticsPage() {
   };
 
   const disputeVolumeData = {
-    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+    labels: ['Current'],
     datasets: [
       {
         label: 'Disputes Raised',
-        data: [2, 5, 3, 8, 4, stats.totalDisputes],
+        data: [stats.totalDisputes],
         borderColor: '#F59E0B',
         backgroundColor: 'rgba(245, 158, 11, 0.1)',
         borderWidth: 2,
@@ -110,7 +110,7 @@ export default function AnalyticsPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="glass-card p-6">
-          <h2 className="text-lg font-bold text-white mb-4">Global Trust Index (6 Months)</h2>
+          <h2 className="text-lg font-bold text-white mb-4">Current Trust Index</h2>
           <div className="h-[300px]">
             <LineChart data={systemTrustData} title="Global Trust Index" />
           </div>

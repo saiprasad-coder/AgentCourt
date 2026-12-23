@@ -6,7 +6,7 @@ export const registerAgent = async (req: AuthenticatedRequest, res: Response) =>
   try {
     const { name, type, walletAddress, capabilities, policies, description, version, erc8004Identity } = req.body;
 
-    if (!name || !walletAddress || !erc8004Identity) {
+    if (typeof name !== "string" || !name.trim() || typeof walletAddress !== "string" || typeof erc8004Identity !== "string" || !erc8004Identity.trim() || ![capabilities, policies].every(v => Array.isArray(v) && v.every(x => typeof x === "string"))) {
       return res.status(400).json({ error: "Name, walletAddress, and erc8004Identity are required" });
     }
 
@@ -25,6 +25,7 @@ export const registerAgent = async (req: AuthenticatedRequest, res: Response) =>
         description: description || "",
         version: version || "1.0.0",
         erc8004Identity,
+        trustHistory: { create: { score: 100, changeReason: "Initial agent registration" } },
       },
     });
 
@@ -46,10 +47,9 @@ export const registerAgent = async (req: AuthenticatedRequest, res: Response) =>
 export const getAllAgents = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const agents = await prisma.agent.findMany({
+      where: ["ADMIN", "ARBITER"].includes(req.user?.role || "") ? {} : {ownerId: req.user!.id},
       include: {
-        owner: {
-          select: { email: true }
-        }
+        owner: { select: { id: true } }
       },
       orderBy: { trustScore: 'desc' }
     });
@@ -87,6 +87,7 @@ export const getAgentById = async (req: AuthenticatedRequest, res: Response) => 
       return res.status(404).json({ error: "Agent not found" });
     }
 
+    if (agent.ownerId !== req.user?.id && !["ADMIN", "ARBITER"].includes(req.user?.role || "")) return res.status(403).json({error: "Not authorized"});
     return res.status(200).json({ agent });
   } catch (error) {
     console.error("Get agent by id error:", error);
@@ -103,10 +104,11 @@ export const updateAgent = async (req: AuthenticatedRequest, res: Response) => {
 
     const existing = await prisma.agent.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ error: "Agent not found" });
-    if (existing.ownerId !== req.user.id && req.user.role !== "ADMIN" && req.user.role !== "ARBITER") {
+    if (existing.ownerId !== req.user.id && req.user.role !== "ADMIN") {
       return res.status(403).json({ error: "Forbidden: Not the owner" });
     }
 
+    if (![capabilities, policies].every(v => v === undefined || (Array.isArray(v) && v.every(x => typeof x === "string")))) return res.status(400).json({error:"Capabilities and policies must be string lists"});
     const updated = await prisma.agent.update({
       where: { id },
       data: {
@@ -136,7 +138,7 @@ export const deleteAgent = async (req: AuthenticatedRequest, res: Response) => {
 
     const existing = await prisma.agent.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ error: "Agent not found" });
-    if (existing.ownerId !== req.user.id && req.user.role !== "ADMIN" && req.user.role !== "ARBITER") {
+    if (existing.ownerId !== req.user.id && req.user.role !== "ADMIN") {
       return res.status(403).json({ error: "Forbidden: Not the owner" });
     }
 

@@ -1,7 +1,8 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 
-const JWT_SECRET = process.env.JWT_SECRET || "agentcourt_secret_key_12345";
+import { JWT_SECRET } from "../config/auth";
+import prisma from "../config/db";
 
 export interface AuthenticatedRequest extends Request {
   user?: {
@@ -11,28 +12,30 @@ export interface AuthenticatedRequest extends Request {
   };
 }
 
-export const authenticateToken = (
+export const authenticateToken = async (
   req: AuthenticatedRequest,
   res: Response,
   next: NextFunction
 ) => {
   const authHeader = req.headers["authorization"];
-  const token = authHeader && authHeader.split(" ")[1];
+  const token = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : undefined;
 
   if (!token) {
     return res.status(401).json({ error: "Access token required" });
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as {
+    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ["HS256"] }) as {
       id: string;
       email: string;
       role: string;
     };
-    req.user = decoded;
+    const user = await prisma.user.findUnique({ where: { id: decoded.id }, select: { id: true, email: true, role: true } });
+    if (!user) return res.status(401).json({error: "Account not found"});
+    req.user = user;
     next();
   } catch (error) {
-    return res.status(403).json({ error: "Invalid or expired token" });
+    return res.status(401).json({ error: "Invalid or expired token" });
   }
 };
 

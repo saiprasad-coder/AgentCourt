@@ -1,16 +1,1 @@
-{
-  "compilerOptions": {
-    "target": "es2022",
-    "module": "commonjs",
-    "lib": ["es2022"],
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true,
-    "outDir": "./dist",
-    "rootDir": "./",
-    "resolveJsonModule": true
-  },
-  "include": ["**/*.ts"],
-  "exclude": ["node_modules", "dist"]
-}
+{"compilerOptions":{"target":"es2022","module":"commonjs","lib":["es2022","dom"],"strict":true,"esModuleInterop":true,"skipLibCheck":true,"forceConsistentCasingInFileNames":true,"outDir":"./dist","rootDir":"./","resolveJsonModule":true},"include":["server.ts","config/**/*.ts","controllers/**/*.ts","middleware/**/*.ts","routes/**/*.ts","services/**/*.ts","utils/**/*.ts"],"exclude":["node_modules","dist"]}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { useForm } from "react-hook-form";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,33 +11,38 @@ import { useStore } from "../../lib/store";
 export default function SignupPage() {
   const { register, handleSubmit, formState: { errors } } = useForm();
   const [isLoading, setIsLoading] = useState(false);
+  const submitting = useRef(false);
   const [errorMsg, setErrorMsg] = useState("");
   const router = useRouter();
   const setAuth = useStore((state) => state.setAuth);
 
   const onSubmit = async (data: any) => {
+    if (submitting.current) return;
+    submitting.current = true;
     setIsLoading(true);
     setErrorMsg("");
     try {
-      const res = await fetch("http://127.0.0.1:5000/api/auth/signup", {
+      const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: data.email, password: data.password, role: data.role }),
+        body: JSON.stringify({ email: data.email, password: data.password, role: "USER" }),
       });
-      
-      const json = await res.json();
-      
+
+      const json = await res.json().catch(() => null);
+      if (!json) throw new Error("Authentication service unavailable. Check the backend server.");
+
       if (!res.ok) {
         throw new Error(json.error || "Signup failed");
       }
-      
+
       setAuth(json.token, json.user);
       toast.success("Account created successfully!");
       router.push("/dashboard");
     } catch (err: any) {
       setErrorMsg(err.message);
-      toast.error(err.message);
+      toast.error(err.message, { id: "auth-error" });
     } finally {
+      submitting.current = false;
       setIsLoading(false);
     }
   };
@@ -76,11 +81,12 @@ export default function SignupPage() {
                 </div>
                 <input
                   type="email"
-                  {...register("email", { required: "Email is required" })}
+                  {...register("email", { required: "Email is required", pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Enter a valid email address" } })}
                   className="w-full pl-10 pr-4 py-2.5 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/50 transition-all placeholder:text-gray-600"
                   placeholder="admin@agentcourt.com"
                 />
               </div>
+              {errors.email && <span className="text-xs text-red-400 mt-1 block">{String(errors.email.message)}</span>}
             </div>
 
             <div>
@@ -91,11 +97,12 @@ export default function SignupPage() {
                 </div>
                 <input
                   type="password"
-                  {...register("password", { required: "Password is required", minLength: 6 })}
+                  {...register("password", { required: "Password is required", validate: (value: string) => (value.length >= 8 && new TextEncoder().encode(value).length <= 72) || "Use at least 8 characters and no more than 72 UTF-8 bytes" })}
                   className="w-full pl-10 pr-4 py-2.5 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/50 transition-all placeholder:text-gray-600"
                   placeholder="••••••••"
                 />
               </div>
+              {errors.password && <span className="text-xs text-red-400 mt-1 block">{String(errors.password.message)}</span>}
             </div>
 
             <div>
@@ -109,10 +116,10 @@ export default function SignupPage() {
                   className="w-full pl-10 pr-4 py-2.5 bg-black/40 border border-white/10 rounded-lg text-white focus:outline-none focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/50 transition-all appearance-none"
                 >
                   <option value="USER">Agent Owner (User)</option>
-                  <option value="ARBITER">Court Arbiter (Admin)</option>
+
                 </select>
               </div>
-              <p className="text-xs text-gray-500 mt-2">Select Arbiter if you want to resolve disputes in this MVP demo.</p>
+              <p className="text-xs text-gray-500 mt-2">Arbiter access is assigned by the deployment administrator.</p>
             </div>
 
             <button

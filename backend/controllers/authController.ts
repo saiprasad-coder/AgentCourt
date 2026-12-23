@@ -4,15 +4,16 @@ import jwt from "jsonwebtoken";
 import prisma from "../config/db";
 import { AuthenticatedRequest } from "../middleware/authMiddleware";
 
-const JWT_SECRET = process.env.JWT_SECRET || "agentcourt_secret_key_12345";
+import { JWT_SECRET } from "../config/auth";
 const JWT_EXPIRES_IN = "24h";
 
 export const signup = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { email, password, role } = req.body;
+    const {password} = req.body;
+    const email = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
 
-    if (!email || !password) {
-      return res.status(400).json({ error: "Email and password are required" });
+    if (!email || typeof password !== "string" || password.length < 8 || Buffer.byteLength(password) > 72 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: "Valid email and password (8–72 bytes) required" });
     }
 
     const existingUser = await prisma.user.findUnique({ where: { email } });
@@ -21,7 +22,7 @@ export const signup = async (req: AuthenticatedRequest, res: Response) => {
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    const chosenRole = role || "USER";
+    const chosenRole = "USER";
 
     const user = await prisma.user.create({
       data: {
@@ -63,10 +64,11 @@ export const signup = async (req: AuthenticatedRequest, res: Response) => {
 
 export const login = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { email, password } = req.body;
+    const {password} = req.body;
+    const email = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
 
-    if (!email || !password) {
-      return res.status(400).json({ error: "Email and password are required" });
+    if (!email || typeof password !== "string" || password.length < 8 || Buffer.byteLength(password) > 72 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: "Valid email and password (8–72 bytes) required" });
     }
 
     const user = await prisma.user.findUnique({ where: { email } });
@@ -119,10 +121,10 @@ export const forgotPassword = async (req: AuthenticatedRequest, res: Response) =
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user) {
       // Return 200 even if user not found for security reasons
-      return res.status(200).json({ message: "If an account exists, a reset link was sent" });
+      return res.status(200).json({ message: "Contact the deployment administrator for account recovery" });
     }
 
-    // Mock reset token flow
+    // This demo has no mail provider configured.
     await prisma.auditLog.create({
       data: {
         userId: user.id,
@@ -132,7 +134,7 @@ export const forgotPassword = async (req: AuthenticatedRequest, res: Response) =
     });
 
     return res.status(200).json({
-      message: "Password reset link sent (mocked)",
+      message: "Contact the deployment administrator for account recovery",
     });
   } catch (error) {
     console.error("Forgot password error:", error);

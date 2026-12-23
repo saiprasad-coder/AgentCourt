@@ -10,12 +10,14 @@ export default function AdminDashboard() {
   const [disputes, setDisputes] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [resolvingId, setResolvingId] = useState<string | null>(null);
-  const [resolveForm, setResolveForm] = useState({ resolution: "APPROVED", scoreAdjustment: -10, notes: "" });
+  const [forms, setForms] = useState<Record<string, {resolution:string; scoreAdjustment:number; notes:string}>>({});
+  const formFor = (id: string) => forms[id] || {resolution:"APPROVED",scoreAdjustment:-10,notes:""};
+  const setForm = (id:string, form: ReturnType<typeof formFor>) => setForms(old=>({...old,[id]:form}));
 
   const fetchDisputes = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch("http://127.0.0.1:5000/api/disputes", {
+      const res = await fetch("/api/disputes", {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -37,16 +39,16 @@ export default function AdminDashboard() {
   const handleResolve = async (disputeId: string) => {
     setResolvingId(disputeId);
     try {
-      const res = await fetch(`http://127.0.0.1:5000/api/disputes/${disputeId}/resolve`, {
+      const res = await fetch(`/api/disputes/${disputeId}/resolve`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`
         },
-        body: JSON.stringify(resolveForm)
+        body: JSON.stringify(formFor(disputeId))
       });
       if (res.ok) {
-        toast.success("Dispute resolved successfully on-chain.");
+        toast.success("Dispute resolved in the local database.");
         fetchDisputes();
       } else {
         const err = await res.json();
@@ -113,9 +115,9 @@ export default function AdminDashboard() {
                 <div className="flex items-center gap-4 text-sm">
                   <div className="flex items-center gap-2 text-gray-400">
                     <ExternalLink className="w-4 h-4" />
-                    <span>Evidence: <a href={dispute.evidence} target="_blank" className="text-cyan-400 hover:underline">{dispute.evidence.substring(0, 15)}...</a></span>
+                    <span>Evidence: <span className="text-cyan-400 break-all">{dispute.evidence}</span></span>
                   </div>
-                  <div className="text-gray-400">Stake: <span className="text-purple-400">{dispute.depositStake} ETH</span></div>
+                  <div className="text-gray-400">Mode: <span className="text-purple-400">Local</span></div>
                 </div>
               </div>
               
@@ -127,12 +129,12 @@ export default function AdminDashboard() {
                     <label className="block text-xs text-gray-400 mb-1">Resolution</label>
                     <select 
                       className="w-full bg-black/40 border border-white/10 rounded px-2 py-1.5 text-sm text-white outline-none"
-                      value={resolvingId === dispute.id ? resolveForm.resolution : "APPROVED"}
+                      value={resolvingId === dispute.id ? formFor(dispute.id).resolution : "APPROVED"}
                       onChange={(e) => {
                         const val = e.target.value;
-                        setResolveForm({ ...resolveForm, resolution: val, scoreAdjustment: val === "APPROVED" ? -10 : 0 });
+                        setForm(dispute.id, { ...formFor(dispute.id), resolution: val, scoreAdjustment: val === "APPROVED" ? -10 : 0 });
                       }}
-                      onFocus={() => { if(resolvingId !== dispute.id) setResolveForm({...resolveForm, resolution: "APPROVED", scoreAdjustment: -10}) }}
+
                     >
                       <option value="APPROVED">Approve Dispute (Agent Guilty)</option>
                       <option value="REJECTED">Reject Dispute (Agent Innocent)</option>
@@ -144,9 +146,9 @@ export default function AdminDashboard() {
                     <input 
                       type="number" 
                       className="w-full bg-black/40 border border-white/10 rounded px-2 py-1.5 text-sm text-white outline-none"
-                      value={resolvingId === dispute.id ? resolveForm.scoreAdjustment : -10}
-                      onChange={(e) => setResolveForm({ ...resolveForm, scoreAdjustment: parseInt(e.target.value) })}
-                      onFocus={() => { if(resolvingId !== dispute.id) setResolveForm({...resolveForm, resolution: "APPROVED", scoreAdjustment: -10}) }}
+                      value={resolvingId === dispute.id ? formFor(dispute.id).scoreAdjustment : -10}
+                      onChange={(e) => setForm(dispute.id, { ...formFor(dispute.id), scoreAdjustment: parseInt(e.target.value) })}
+
                     />
                   </div>
                   
@@ -156,9 +158,9 @@ export default function AdminDashboard() {
                       type="text" 
                       className="w-full bg-black/40 border border-white/10 rounded px-2 py-1.5 text-sm text-white outline-none"
                       placeholder="e.g., Reviewed logs. Violation confirmed."
-                      value={resolvingId === dispute.id ? resolveForm.notes : ""}
-                      onChange={(e) => setResolveForm({ ...resolveForm, notes: e.target.value })}
-                      onFocus={() => { if(resolvingId !== dispute.id) setResolveForm({...resolveForm, resolution: "APPROVED", scoreAdjustment: -10}) }}
+                      value={resolvingId === dispute.id ? formFor(dispute.id).notes : ""}
+                      onChange={(e) => setForm(dispute.id, { ...formFor(dispute.id), notes: e.target.value })}
+
                     />
                   </div>
                 </div>

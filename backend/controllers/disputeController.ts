@@ -1,13 +1,13 @@
 import { Response } from "express";
 import prisma from "../config/db";
 import { AuthenticatedRequest } from "../middleware/authMiddleware";
-import { resolveDisputeOnChain } from "../services/web3Service";
+
 
 export const raiseDispute = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { agentId, reason, evidenceHash, depositStake } = req.body;
+    const { agentId, reason, evidenceHash } = req.body;
 
-    if (!agentId || !reason || !evidenceHash || !depositStake) {
+    if (typeof agentId !== "string" || typeof reason !== "string" || !reason.trim() || typeof evidenceHash !== "string" || !evidenceHash.trim()) {
       return res.status(400).json({ error: "Missing required fields for raising dispute" });
     }
 
@@ -20,15 +20,15 @@ export const raiseDispute = async (req: AuthenticatedRequest, res: Response) => 
       return res.status(404).json({ error: "Agent not found" });
     }
 
-    // In a real flow, frontend calls the smart contract first, then informs backend.
-    // For MVP, we simply record the intent / confirmed state in DB.
+    // Local review only, with no payment or external transaction.
+    if (agent.ownerId !== req.user.id && !["ADMIN","ARBITER"].includes(req.user.role)) return res.status(403).json({error:"Not authorized"});
     const dispute = await prisma.dispute.create({
       data: {
         agentId,
         raisedById: req.user.id,
         reason,
         evidence: evidenceHash,
-        depositStake,
+        depositStake: "0",
         status: "OPEN",
       },
     });
@@ -36,7 +36,7 @@ export const raiseDispute = async (req: AuthenticatedRequest, res: Response) => 
     // Update agent status
     await prisma.agent.update({
       where: { id: agentId },
-      data: { status: "UNDER_DISPUTE" },
+      data: { status: agent.status === "SUSPENDED" ? "SUSPENDED" : "UNDER_DISPUTE" },
     });
 
     // Create a notification for the agent owner
@@ -59,6 +59,7 @@ export const raiseDispute = async (req: AuthenticatedRequest, res: Response) => 
 export const getAllDisputes = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const disputes = await prisma.dispute.findMany({
+      where: ["ADMIN", "ARBITER"].includes(req.user?.role || "") ? {} : {OR: [{raisedById: req.user!.id}, {agent: {ownerId: req.user!.id}}]},
       include: {
         agent: { select: { name: true, type: true } },
         raisedBy: { select: { email: true } }
@@ -79,7 +80,7 @@ export const resolveDispute = async (req: AuthenticatedRequest, res: Response) =
     const { resolution, scoreAdjustment, notes } = req.body;
     // resolution: "APPROVED" (Guilty) or "REJECTED" (Innocent)
 
-    if (!resolution || typeof scoreAdjustment !== 'number') {
+    if (!["APPROVED", "REJECTED"].includes(resolution) || !Number.isInteger(scoreAdjustment) || Math.abs(scoreAdjustment) > 100 || (notes !== undefined && typeof notes !== "string")) {
       return res.status(400).json({ error: "Resolution and scoreAdjustment are required" });
     }
 
@@ -92,40 +93,35 @@ export const resolveDispute = async (req: AuthenticatedRequest, res: Response) =
       return res.status(404).json({ error: "Dispute not found" });
     }
 
-    // 1. Process on-chain resolution
-    // Convert status to uint8 for contract: 2 = Approved, 3 = Rejected
-    const contractResolutionId = resolution === "APPROVED" ? 2 : 3;
-    
-    // Convert UUID string dispute ID to a mock number for the on-chain call (or use actual tx tracking)
-    // For MVP, we'll hash the UUID to a uint256 or just use a dummy ID 1 for testing
-    const mockOnchainDisputeId = parseInt(id.replace(/[^0-9]/g, '').substring(0, 8)) || 1; 
-
-    const txHash = await resolveDisputeOnChain(mockOnchainDisputeId, contractResolutionId, scoreAdjustment, notes || "");
-
+    if (!["OPEN", "APPEALED"].includes(dispute.status)) return res.status(409).json({error: "Dispute already resolved"});
+    const txHash = null;
     // 2. Update local DB State
     const finalStatus = resolution === "APPROVED" ? "RESOLVED_APPROVED" : "RESOLVED_REJECTED";
     
-    await prisma.dispute.update({
-      where: { id },
+    await prisma.$transaction(async tx => {
+    const claimed = await tx.dispute.updateMany({
+      where: { id, status: { in: ["OPEN", "APPEALED"] } },
       data: {
         status: finalStatus,
         arbitrationNotes: notes,
       },
     });
 
+    if (claimed.count !== 1) throw new Error("Dispute already resolved");
+    const current = await tx.agent.findUniqueOrThrow({where: {id: dispute.agentId}});
     // 3. Update agent score and status
-    const newTrustScore = Math.max(0, Math.min(100, dispute.agent.trustScore + scoreAdjustment));
+    const newTrustScore = Math.max(0, Math.min(100, current.trustScore + scoreAdjustment));
     
-    await prisma.agent.update({
+    await tx.agent.update({
       where: { id: dispute.agentId },
       data: {
         trustScore: newTrustScore,
-        status: "ACTIVE", // Lift the dispute status
+        status: current.status === "SUSPENDED" ? "SUSPENDED" : (await tx.dispute.count({where: {agentId: dispute.agentId, id: {not: id}, status: {in: ["OPEN", "APPEALED"]}}})) ? "UNDER_DISPUTE" : "ACTIVE",
       },
     });
 
     // 4. Log Trust History
-    await prisma.trustScoreHistory.create({
+    await tx.trustScoreHistory.create({
       data: {
         agentId: dispute.agentId,
         score: newTrustScore,
@@ -135,7 +131,7 @@ export const resolveDispute = async (req: AuthenticatedRequest, res: Response) =
     });
 
     // 5. Notify the owner
-    await prisma.notification.create({
+    await tx.notification.create({
       data: {
         userId: dispute.agent.ownerId,
         title: "Dispute Resolved",
@@ -144,8 +140,10 @@ export const resolveDispute = async (req: AuthenticatedRequest, res: Response) =
       },
     });
 
-    return res.status(200).json({ message: "Dispute resolved successfully", txHash });
+    });
+    return res.status(200).json({ message: "Dispute resolved in local database", txHash });
   } catch (error: any) {
+    if (error.message === "Dispute already resolved") return res.status(409).json({error: error.message});
     console.error("Resolve dispute error:", error);
     return res.status(500).json({ error: "Internal server error" });
   }

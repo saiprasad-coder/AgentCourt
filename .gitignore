@@ -15,3 +15,12 @@ build/
 
 # Logs
 *.log
+.env.*
+!.env.example
+**/*.db
+**/*.db-journal
+**/uploads/
+**/artifacts/
+**/cache/
+**/typechain-types/
+**/tsconfig.tsbuildinfo

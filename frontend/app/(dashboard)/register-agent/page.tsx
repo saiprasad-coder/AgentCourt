@@ -25,14 +25,14 @@ export default function RegisterAgentPage() {
       const payload = {
         name: data.name,
         type: data.type,
-        walletAddress: address || data.walletAddress,
+        walletAddress: data.walletAddress || address || "demo-agent-identity",
         erc8004Identity: data.erc8004Identity,
         description: data.description,
         capabilities: capabilitiesArr,
         policies: policiesArr,
       };
 
-      const res = await fetch("http://127.0.0.1:5000/api/agents", {
+      const res = await fetch("/api/agents", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -77,7 +77,7 @@ export default function RegisterAgentPage() {
                     type="text"
                     {...register("name", { required: true })}
                     className="w-full pl-10 pr-4 py-3 bg-black/40 border border-white/10 rounded-xl text-white focus:outline-none focus:border-cyan-500/50 transition-colors"
-                    placeholder="e.g. DeFi Trader Alpha"
+                    placeholder="e.g. Research Assistant"
                   />
                 </div>
               </div>
@@ -88,7 +88,7 @@ export default function RegisterAgentPage() {
                   {...register("type")}
                   className="w-full px-4 py-3 bg-black/40 border border-white/10 rounded-xl text-white focus:outline-none focus:border-cyan-500/50 appearance-none"
                 >
-                  <option value="Trading">Trading & DeFi</option>
+
                   <option value="Moderation">Content Moderation</option>
                   <option value="CustomerSupport">Customer Support</option>
                   <option value="DataAnalysis">Data Analysis</option>
@@ -97,7 +97,7 @@ export default function RegisterAgentPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">ERC-8004 Identity Hash/URI</label>
+                <label className="block text-sm font-medium text-gray-300 mb-2">Declared Agent Identifier</label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <LinkIcon className="h-5 w-5 text-cyan-500" />
@@ -106,19 +106,19 @@ export default function RegisterAgentPage() {
                     type="text"
                     {...register("erc8004Identity", { required: true })}
                     className="w-full pl-10 pr-4 py-3 bg-black/40 border border-white/10 rounded-xl text-white focus:outline-none focus:border-cyan-500/50 transition-colors"
-                    placeholder="did:pkh:eip155:1:0x..."
+                    placeholder="e.g. demo:research-assistant"
                   />
                 </div>
               </div>
-              
+
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Wallet Address Override (Optional)</label>
+                <label className="block text-sm font-medium text-gray-300 mb-2">Identity Label (Optional)</label>
                 <input
                   type="text"
                   {...register("walletAddress")}
                   className="w-full px-4 py-3 bg-black/40 border border-white/10 rounded-xl text-gray-400 focus:outline-none focus:border-cyan-500/50"
                   defaultValue={address || ""}
-                  placeholder="Defaults to connected wallet"
+                  placeholder="Defaults to demo identity"
                 />
               </div>
             </div>

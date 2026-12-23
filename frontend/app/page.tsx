@@ -39,7 +39,7 @@ export default function LandingPage() {
           className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 mb-8"
         >
           <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-          <span className="text-cyan-400 text-sm font-medium">Built on ERC-8004 Standard</span>
+          <span className="text-cyan-400 text-sm font-medium">AI accountability demo</span>
         </motion.div>
 
         <motion.h1 
@@ -60,7 +60,7 @@ export default function LandingPage() {
           transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
           className="text-lg md:text-xl text-gray-400 max-w-2xl mb-12"
         >
-          AgentCourt is the decentralized behavioral trust and dispute resolution layer for AI. We continuously monitor AI execution logs, calculate behavior drift, and enforce on-chain trust scores.
+          AgentCourt helps review AI execution logs, calculate rule-based drift scores and resolve disputes with a local audit trail.
         </motion.p>
 
         <motion.div 
@@ -89,23 +89,23 @@ export default function LandingPage() {
               <Bot className="w-6 h-6 text-cyan-400" />
             </div>
             <h3 className="text-xl font-bold text-white mb-2">Behavior Drift Engine</h3>
-            <p className="text-gray-400 text-sm">Claude AI continuously analyzes execution logs against declared agent policies to flag rogue behavior.</p>
+            <p className="text-gray-400 text-sm">Analyze uploaded execution logs against declared policies with local rules and optional model review.</p>
           </div>
           
           <div className="glass-card p-6 text-left hover:scale-[1.02] transition-transform">
             <div className="w-12 h-12 rounded-lg bg-purple-500/20 flex items-center justify-center mb-4">
               <ShieldAlert className="w-6 h-6 text-purple-400" />
             </div>
-            <h3 className="text-xl font-bold text-white mb-2">On-Chain Disputes</h3>
-            <p className="text-gray-400 text-sm">Raise disputes against malicious agents by staking funds. Arbiters resolve cases transparently.</p>
+            <h3 className="text-xl font-bold text-white mb-2">Dispute Review</h3>
+            <p className="text-gray-400 text-sm">Raise evidence-backed disputes for authorized arbiters to review.</p>
           </div>
 
           <div className="glass-card p-6 text-left hover:scale-[1.02] transition-transform">
             <div className="w-12 h-12 rounded-lg bg-emerald-500/20 flex items-center justify-center mb-4">
               <Shield className="w-6 h-6 text-emerald-400" />
             </div>
-            <h3 className="text-xl font-bold text-white mb-2">Trust Score Registry</h3>
-            <p className="text-gray-400 text-sm">Global leaderboard mapping AI Agents to dynamic trust scores stored immutably on Base Sepolia.</p>
+            <h3 className="text-xl font-bold text-white mb-2">Trust Score History</h3>
+            <p className="text-gray-400 text-sm">Track changes to each agent’s trust score in the database audit history.</p>
           </div>
         </motion.div>
       </main>

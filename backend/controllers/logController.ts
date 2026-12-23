@@ -33,6 +33,7 @@ export const uploadExecutionLogs = async (req: AuthenticatedRequest, res: Respon
 
     // 1. Upload the raw log to IPFS / Local storage
     const logContent = file.buffer.toString("utf-8");
+    if (!logContent.trim() || logContent.includes("\u0000")) return res.status(400).json({error: "Upload a non-empty text log"});
     const { cid: ipfsHash, url: ipfsUrl } = await uploadToIPFS(logContent, file.originalname);
 
     // 2. Parse policies and capabilities
@@ -62,10 +63,14 @@ export const uploadExecutionLogs = async (req: AuthenticatedRequest, res: Respon
       trustScorePenalty = 5;
     }
 
-    const newTrustScore = Math.max(0, agent.trustScore - trustScorePenalty);
+    const updatedAgent = await prisma.$transaction(async tx => {
+    const current = await tx.agent.findUniqueOrThrow({where: {id: agentId}});
+    const newTrustScore = Math.max(0, current.trustScore - trustScorePenalty);
+    if (current.status === "SUSPENDED" || newStatus === "SUSPENDED") newStatus = "SUSPENDED";
+    else newStatus = current.status;
 
     // Save the execution log record
-    const executionLog = await prisma.executionLog.create({
+    await tx.executionLog.create({
       data: {
         agentId,
         logData: JSON.stringify(analysisResult), // Saving analysis summary in logData
@@ -74,7 +79,7 @@ export const uploadExecutionLogs = async (req: AuthenticatedRequest, res: Respon
     });
 
     // Update agent state
-    const updatedAgent = await prisma.agent.update({
+    const updated = await tx.agent.update({
       where: { id: agentId },
       data: {
         driftScore: analysisResult.driftScore,
@@ -85,7 +90,7 @@ export const uploadExecutionLogs = async (req: AuthenticatedRequest, res: Respon
 
     // If trust score changed, record history
     if (trustScorePenalty > 0) {
-      await prisma.trustScoreHistory.create({
+      await tx.trustScoreHistory.create({
         data: {
           agentId,
           score: newTrustScore,
@@ -94,7 +99,7 @@ export const uploadExecutionLogs = async (req: AuthenticatedRequest, res: Respon
       });
 
       // Create a notification for the owner
-      await prisma.notification.create({
+      await tx.notification.create({
         data: {
           userId: agent.ownerId,
           title: "Agent Behavior Drift Detected",
@@ -104,6 +109,8 @@ export const uploadExecutionLogs = async (req: AuthenticatedRequest, res: Respon
       });
     }
 
+    return updated;
+    });
     return res.status(201).json({
       message: "Logs uploaded and analyzed successfully",
       ipfsUrl,
@@ -120,6 +127,9 @@ export const getAgentLogs = async (req: AuthenticatedRequest, res: Response) => 
   try {
     const { agentId } = req.params;
 
+    const agent = await prisma.agent.findUnique({ where: { id: agentId } });
+    if (!agent) return res.status(404).json({error: "Agent not found"});
+    if (agent.ownerId !== req.user?.id && !["ADMIN", "ARBITER"].includes(req.user?.role || "")) return res.status(403).json({error: "Not authorized"});
     const logs = await prisma.executionLog.findMany({
       where: { agentId },
       orderBy: { timestamp: "desc" },

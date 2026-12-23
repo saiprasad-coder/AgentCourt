@@ -14,18 +14,15 @@ An AI-powered behavioral trust, drift detection, and dispute resolution platform
 
 ![Prisma](https://img.shields.io/badge/Prisma-2D3748?style=for-the-badge&logo=prisma&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
-![Ethereum](https://img.shields.io/badge/Ethereum-3C3C3D?style=for-the-badge&logo=ethereum&logoColor=white)
 ![Claude](https://img.shields.io/badge/Claude_AI-D97757?style=for-the-badge&logo=anthropic&logoColor=white)
 
 ![Status](https://img.shields.io/badge/Status-MVP-orange)
 ![Domain](https://img.shields.io/badge/Domain-AI%20Governance-blue)
-![Web3](https://img.shields.io/badge/Web3-Integration-purple)
 
 [Overview](#-overview) •
 [Features](#-key-features) •
 [Architecture](#-system-architecture) •
-[Installation](#-installation) •
-[Roadmap](#-future-roadmap)
+[Installation](#-installation)
 
 </div>
 
@@ -45,8 +42,8 @@ AgentCourt combines behavioral analysis, trust scoring,
 execution log monitoring, and dispute resolution into a
 unified platform.
 
-The project explores the integration of Artificial Intelligence
-and Web3 technologies to build a more accountable AI ecosystem.
+The project combines local policy analysis with optional AI integration.
+Smart contract sources are retained for future development.
 
 ---
 
@@ -85,7 +82,7 @@ authorized arbiters.
 
 - Register and manage AI agents.
 - Define agent capabilities and policies.
-- Associate wallet addresses with agent profiles.
+- Store declared identity references with agent profiles.
 - Store ERC-8004 identity references.
 - Track agent versions and ownership.
 
@@ -132,13 +129,12 @@ authorized arbiters.
 - Agent activity audit records.
 - Authentication activity tracking.
 
-### ⛓️ Web3 Integration
+### Evidence and review
 
-- Ethereum-compatible integration using Ethers.js.
-- Hardhat development environment.
-- Smart contract interaction support.
-- Transaction hash tracking.
-- Local simulation for development and testing.
+- Private local evidence storage with authenticated downloads.
+- SHA-256 evidence digests.
+- Database-backed dispute review and decisions.
+- Smart contract source is retained as reference; wallet connections and payments are disabled in the running demo.
 
 ---
 
@@ -164,15 +160,12 @@ flowchart TD
     K --> L[Trust Score Management]
 
     G --> M[Arbiter Review]
-    M --> N[Web3 Service]
     M --> L
 
     E --> O[(SQLite Database)]
     F --> O
     G --> O
     L --> O
-
-    N -.-> P[Smart Contracts or Mock Mode]
 
     O --> Q[Notifications and Audit Records]
 
@@ -182,7 +175,6 @@ flowchart TD
     style H fill:#7c3aed,color:#fff
     style L fill:#059669,color:#fff
     style O fill:#ea580c,color:#fff
-    style N fill:#0891b2,color:#fff
 ```
 
 ---
@@ -244,96 +236,22 @@ not yet been statistically validated.
 
 ## ⚙️ Installation
 
-### Prerequisites
+Install Node.js 22 LTS and Git. Clone the repository and open its root in PowerShell.
 
-Ensure the following tools are installed:
-
-- Node.js (compatible LTS version)
-- npm
-- Git
-
-### 1. Clone the Repository
-
-```bash
+```powershell
 git clone https://github.com/saiprasad-coder/AgentCourt.git
-
 cd AgentCourt
+node setup-local.cjs
+.\start-local.cmd
 ```
 
-### 2. Backend Setup
+The setup creates missing local configuration values, preserves existing values and initializes the SQLite tables. Close existing project servers before running the launcher.
 
-```bash
-cd backend
+- Frontend: http://localhost:3000
+- Backend health: http://localhost:5000/health
 
-npm install
+For manual commands, environment variables, tests, deployment preparation and troubleshooting, see [Local setup](LOCAL-SETUP.md). If npm reports a locked frontend file, stop the existing frontend server and retry installation from the frontend directory. Preserve existing databases and uploads.
 
-npm install axios
-```
-
-The AI service imports Axios, which should be included
-as a direct backend dependency.
-
-### 3. Database Setup
-
-```bash
-npx prisma generate
-
-npx prisma db push
-```
-
-### 4. Environment Configuration
-
-Configure the following environment variables for local
-development.
-
-| Variable | Purpose |
-|----------|---------|
-| PORT | Backend server port (default: 5000) |
-| JWT_SECRET | Authentication signing secret |
-| CLAUDE_API_KEY | Optional AI analysis integration |
-| RPC_URL | Optional blockchain connection |
-
-Ensure environment variables are available before the
-application modules are initialized.
-
-Never commit API keys, private keys, passwords, or
-environment files to GitHub.
-
-### 5. Start Backend Server
-
-```bash
-npm run dev
-```
-
-Backend:
-
-```text
-http://localhost:5000
-```
-
-Health Check:
-
-```text
-http://localhost:5000/health
-```
-
-### 6. Frontend Setup
-
-Open a new terminal from the project root.
-
-```bash
-cd frontend
-
-npm install
-
-npm run dev
-```
-
-Open the application in your browser:
-
-```text
-http://localhost:3000
-```
 
 ---
 
@@ -346,7 +264,7 @@ http://localhost:3000
 | POST | `/api/auth/signup` | Register user |
 | POST | `/api/auth/login` | Authenticate user |
 | GET | `/api/auth/profile` | Retrieve profile |
-| POST | `/api/auth/forgot-password` | Mock password reset |
+| POST | `/api/auth/forgot-password` | Account recovery guidance (no email reset service) |
 
 ### Agent Management
 
@@ -364,6 +282,7 @@ http://localhost:3000
 |--------|----------|-------------|
 | POST | `/api/logs/upload` | Upload and analyze logs |
 | GET | `/api/logs/:agentId` | Retrieve agent logs |
+| GET | `/api/logs/evidence/:logId` | Download authorized evidence |
 
 ### Dispute Management
 
@@ -421,10 +340,9 @@ AgentCourt is currently a Minimum Viable Product (MVP).
 - AI analysis depends on external API availability.
 - Log processing is triggered through uploads rather than
   continuous streaming.
-- IPFS storage is currently simulated using local storage.
-- Blockchain interactions include mock fallback behavior.
-- On-chain dispute identifiers are simulated.
-- Password reset functionality is mocked.
+- Evidence uses private local disk storage.
+- Smart contracts are reference code; on-chain functionality and payments are disabled.
+- Email-based password reset is not implemented.
 - Production authentication and authorization require
   additional hardening.
 - Trust scores are experimental and should not be treated

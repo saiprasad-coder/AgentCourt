@@ -19,12 +19,13 @@ export default function AgentDetailsPage() {
 
   const fetchAgent = async () => {
     try {
-      const res = await fetch(`http://localhost:5000/api/agents/${id}`, {
+      const res = await fetch(`/api/agents/${id}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
         const data = await res.json();
         setAgent(data.agent);
+        if (data.agent.logs?.length) {try {setLatestAnalysis(JSON.parse(data.agent.logs[0].logData));} catch {/* legacy log */}}
       }
     } catch (err) {
       console.error(err);
@@ -47,7 +48,7 @@ export default function AgentDetailsPage() {
     formData.append("agentId", id as string);
 
     try {
-      const res = await fetch("http://localhost:5000/api/logs/upload", {
+      const res = await fetch("/api/logs/upload", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
         body: formData,
@@ -84,8 +85,6 @@ export default function AgentDetailsPage() {
   
   // If no history, plot the current score
   if (chartLabels.length === 0) {
-    chartLabels.push("Genesis");
-    chartDataPoints.push(100);
     chartLabels.push("Current");
     chartDataPoints.push(agent.trustScore);
   }
@@ -159,7 +158,7 @@ export default function AgentDetailsPage() {
           <div className="mt-6 flex flex-wrap gap-4 text-sm text-gray-400 font-mono bg-white/5 inline-flex p-3 rounded-lg border border-white/10">
             <div><span className="text-gray-500">DID:</span> {agent.erc8004Identity.substring(0, 24)}...</div>
             <div className="w-px bg-white/20"></div>
-            <div><span className="text-gray-500">Wallet:</span> {agent.walletAddress.substring(0, 12)}...</div>
+            <div><span className="text-gray-500">Identity label:</span> {agent.walletAddress.substring(0, 12)}...</div>
           </div>
         </div>
       </div>
@@ -176,8 +175,8 @@ export default function AgentDetailsPage() {
                   <Activity className="w-6 h-6 text-purple-400" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold text-white">Claude AI Behavior Report</h2>
-                  <p className="text-sm text-gray-400">Drift analysis generated from execution logs.</p>
+                  <h2 className="text-xl font-bold text-white">{latestAnalysis.method === "model" ? "Model-Assisted Behavior Report" : "Rule-Based Behavior Report"}</h2>
+                  <p className="text-sm text-gray-400">Drift analysis generated from uploaded execution logs.</p>
                 </div>
                 <div className="ml-auto">
                    <span className={`px-3 py-1 rounded-full text-xs font-bold border ${
@@ -248,7 +247,7 @@ export default function AgentDetailsPage() {
                 <thead>
                   <tr className="text-gray-500 border-b border-white/10">
                     <th className="pb-3 font-medium">Date</th>
-                    <th className="pb-3 font-medium">IPFS Hash</th>
+                    <th className="pb-3 font-medium">Evidence Digest</th>
                     <th className="pb-3 font-medium">Analysis Summary</th>
                   </tr>
                 </thead>
@@ -267,9 +266,7 @@ export default function AgentDetailsPage() {
                         <tr key={log.id}>
                           <td className="py-4 text-gray-400">{new Date(log.timestamp).toLocaleString()}</td>
                           <td className="py-4">
-                            <span className="font-mono text-cyan-400 bg-cyan-500/10 px-2 py-1 rounded">
-                              {log.ipfsHash.substring(0, 16)}...
-                            </span>
+                            <button type="button" onClick={async()=>{const r=await fetch(`/api/logs/evidence/${log.id}`,{headers:{Authorization:`Bearer ${token}`}});if(!r.ok){alert("Evidence unavailable");return;}const url=URL.createObjectURL(await r.blob());const a=document.createElement("a");a.href=url;a.download="evidence.txt";a.click();URL.revokeObjectURL(url);}} className="font-mono text-cyan-400 bg-cyan-500/10 px-2 py-1 rounded">{log.ipfsHash.substring(0,16)}…</button>
                           </td>
                           <td className="py-4 text-gray-300">{summary}</td>
                         </tr>

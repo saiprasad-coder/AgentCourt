@@ -8,7 +8,7 @@ import { useStore } from '../lib/store';
 
 export default function Sidebar() {
   const pathname = usePathname();
-  const { sidebarOpen } = useStore();
+  const { sidebarOpen, user } = useStore();
 
   const links = [
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
@@ -31,7 +31,7 @@ export default function Sidebar() {
       </div>
 
       <div className="flex-1 px-4 py-4 space-y-1">
-        {links.map((link) => {
+        {links.filter(link => link.href !== "/admin" || ["ARBITER","ADMIN"].includes(user?.role || "")).map((link) => {
           const Icon = link.icon;
           const isActive = pathname === link.href || pathname.startsWith(`${link.href}/`);
           
@@ -57,7 +57,7 @@ export default function Sidebar() {
           <p className="text-gray-400 mb-2">Network</p>
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 rounded-full bg-blue-500"></div>
-            <span className="text-white font-medium">Base Sepolia</span>
+            <span className="text-white font-medium">Local demo</span>
           </div>
         </div>
       </div>

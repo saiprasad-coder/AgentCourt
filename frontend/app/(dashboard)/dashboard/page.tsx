@@ -13,7 +13,7 @@ export default function DashboardPage() {
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const res = await fetch("http://127.0.0.1:5000/api/auth/profile", {
+        const res = await fetch("/api/auth/profile", {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (res.ok) {
@@ -35,7 +35,7 @@ export default function DashboardPage() {
   const avgTrustScore = totalAgents > 0 
     ? Math.round(agents.reduce((acc, a) => acc + a.trustScore, 0) / totalAgents) 
     : 100;
-  const criticalAgents = agents.filter(a => a.status === "SUSPENDED" || a.driftScore > 75).length;
+  const criticalAgents = agents.filter(a => a.status === "SUSPENDED" || a.driftScore >= 75).length;
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
@@ -60,7 +60,7 @@ export default function DashboardPage() {
           </div>
           <p className="text-4xl font-bold text-white">{isLoading ? "-" : totalAgents}</p>
           <div className="mt-4 flex items-center gap-2 text-sm text-emerald-400">
-            <TrendingUp className="w-4 h-4" /> <span>+1 this week</span>
+            <TrendingUp className="w-4 h-4" /> <span>{agents.filter(a => Date.now() - new Date(a.createdAt).getTime() < 7*86400000).length} registered this week</span>
           </div>
         </div>
 
@@ -97,8 +97,8 @@ export default function DashboardPage() {
       {/* Agents List */}
       <div className="glass-card overflow-hidden mt-8">
         <div className="p-6 border-b border-white/5 flex justify-between items-center">
-          <h2 className="text-xl font-bold text-white">Your Active Agents</h2>
-          <button className="text-gray-400 hover:text-white transition-colors">
+          <h2 className="text-xl font-bold text-white">Your Agents</h2>
+          <button onClick={() => window.location.reload()} aria-label="Refresh dashboard" className="text-gray-400 hover:text-white transition-colors">
             <RefreshCw className="w-5 h-5" />
           </button>
         </div>
