@@ -388,3 +388,19 @@ Generative AI, Full-Stack Development and Web3.
 ⭐ If you find this project interesting, consider starring the repository.
 
 </div>
+
+## Interactive guest demo
+
+Select **Try Demo** or open /demo/index.html on the frontend. Choose Expense Auditor → View → Run normal → Simulate violation → Request review → Execute Verdict. Inspect Analytics and refresh the dashboard. Settings exports JSON. Reset demo clears the current browser's demo cases.
+
+This guest sandbox uses five synthetic agents, the shared rules engine and separate local browser storage. Use synthetic inputs only. It does not use a live model, shared database, wallet or real authentication. Use the full application for user accounts and server-side persistence.
+
+The compiled guest demo is included. To rebuild it from the repository root after installing frontend dependencies, run in PowerShell
+
+```powershell
+npm.cmd --prefix frontend run build
+npm.cmd --prefix demo install
+npm.cmd --prefix demo run build
+```
+
+For a standalone static demo, serve the contents of frontend/public/demo over HTTPS. Keep all provider credentials on the backend.

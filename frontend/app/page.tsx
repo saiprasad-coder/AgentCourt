@@ -72,9 +72,9 @@ export default function LandingPage() {
           <Link href="/signup" className="px-8 py-4 bg-gradient-to-r from-cyan-600 to-purple-600 hover:from-cyan-500 hover:to-purple-500 text-white font-semibold rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_0_30px_rgba(0,240,255,0.3)] hover:scale-105">
             Get Started <ChevronRight className="w-5 h-5" />
           </Link>
-          <Link href="#features" className="px-8 py-4 bg-white/5 border border-white/10 hover:bg-white/10 text-white font-semibold rounded-xl flex items-center justify-center transition-all backdrop-blur-md">
-            View Live Registry
-          </Link>
+          <a href="/demo/index.html" className="px-8 py-4 bg-white/5 border border-white/10 hover:bg-white/10 text-white font-semibold rounded-xl flex items-center justify-center transition-all backdrop-blur-md">
+            Try Demo
+          </a>
         </motion.div>
 
         {/* Feature Cards Grid */}

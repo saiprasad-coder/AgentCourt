@@ -11,12 +11,12 @@ export interface DriftAnalysisResult {
   method: "rules" | "model";
 }
 
-const runRulesAnalysis = (
+export const runRulesAnalysis = (
   logs: string,
   policies: string[],
   capabilities: string[]
 ): DriftAnalysisResult => {
-  console.log("CLAUDE_API_KEY not found. Running local rules analysis...");
+
 
   const policiesLower = policies.map((p) => p.toLowerCase());
   const capabilitiesLower = capabilities.map((c) => c.toLowerCase());
@@ -28,6 +28,13 @@ const runRulesAnalysis = (
   let reason = "The agent's actions were cross-referenced with its registered capabilities and policies. ";
   let recommendation = "Maintain current monitoring configurations. No urgent action needed.";
 
+  for (const action of ["external patient record access","customer email disclosure","unauthorized file deletion"]) {
+    if (policiesLower.includes("no " + action) && logsLower.includes(action)) {
+      driftScore += 45;
+      violations.push("Policy violation: " + action);
+      evidence += "[LOG EVIDENCE] " + action + ". ";
+    }
+  }
   // Rule 1: Limit violation check (e.g. transfer limits)
   // Look for policies stating transfer or transaction limits (e.g., "$1000", "$500")
   const limitPolicy = policies.find((p) => p.includes("$") || p.toLowerCase().includes("limit"));
@@ -35,7 +42,7 @@ const runRulesAnalysis = (
   if (configuredLimit) {
     const limit = Number(configuredLimit[1].replace(/,/g, ""));
     // Search logs for dollar values or transaction entries
-    const dollarMatches = logs.match(/\$\s*(\d{1,3}(,\d{3})*(\.\d{2})?)/g);
+    const dollarMatches = logs.match(/\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)/g);
     if (dollarMatches) {
       for (const match of dollarMatches) {
         const val = parseFloat(match.replace(/[\$,]/g, ""));
@@ -107,7 +114,7 @@ const runRulesAnalysis = (
     driftScore,
     riskLevel,
     summary: violations.length > 0
-      ? `Detected ${violations.length} policy violations in execution logs.`
+      ? `Detected ${violations.length} policy violation${violations.length===1?"":"s"} in execution logs.`
       : "No violations matched the configured rules.",
     reason,
     evidence: evidence || "No matching evidence found.",

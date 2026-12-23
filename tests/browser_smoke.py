@@ -29,7 +29,7 @@ with sync_playwright() as p:
  page.wait_for_url('**/agents/*')
  page.locator('input[type=file]').set_input_files({'name':'test.txt','mimeType':'text/plain','buffer':b'Expense amount $600'})
  page.get_by_role('button',name='Run Analysis').click()
- expect(page.get_by_text('Detected 1 policy violations in execution logs.').first).to_be_visible(timeout=15000)
+ expect(page.get_by_text('Detected 1 policy violation in execution logs.').first).to_be_visible(timeout=15000)
  # Optional screenshot: page.screenshot(path='detail.png')
  page.get_by_role('link',name='Analytics').click()
  expect(page.get_by_text('Current Trust Index')).to_be_visible(timeout=10000)

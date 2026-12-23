@@ -129,7 +129,7 @@ export default function AdminDashboard() {
                     <label className="block text-xs text-gray-400 mb-1">Resolution</label>
                     <select 
                       className="w-full bg-black/40 border border-white/10 rounded px-2 py-1.5 text-sm text-white outline-none"
-                      value={resolvingId === dispute.id ? formFor(dispute.id).resolution : "APPROVED"}
+                      value={formFor(dispute.id).resolution}
                       onChange={(e) => {
                         const val = e.target.value;
                         setForm(dispute.id, { ...formFor(dispute.id), resolution: val, scoreAdjustment: val === "APPROVED" ? -10 : 0 });
@@ -146,7 +146,7 @@ export default function AdminDashboard() {
                     <input 
                       type="number" 
                       className="w-full bg-black/40 border border-white/10 rounded px-2 py-1.5 text-sm text-white outline-none"
-                      value={resolvingId === dispute.id ? formFor(dispute.id).scoreAdjustment : -10}
+                      value={formFor(dispute.id).scoreAdjustment}
                       onChange={(e) => setForm(dispute.id, { ...formFor(dispute.id), scoreAdjustment: parseInt(e.target.value) })}
 
                     />
@@ -158,7 +158,7 @@ export default function AdminDashboard() {
                       type="text" 
                       className="w-full bg-black/40 border border-white/10 rounded px-2 py-1.5 text-sm text-white outline-none"
                       placeholder="e.g., Reviewed logs. Violation confirmed."
-                      value={resolvingId === dispute.id ? formFor(dispute.id).notes : ""}
+                      value={formFor(dispute.id).notes}
                       onChange={(e) => setForm(dispute.id, { ...formFor(dispute.id), notes: e.target.value })}
 
                     />
